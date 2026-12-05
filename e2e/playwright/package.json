@@ -13,8 +13,8 @@
   },
   "packageManager": "pnpm@11.20.0",
   "devDependencies": {
-    "@playwright/test": "1.65.1",
-    "@types/node": "26.6.7",
+    "@playwright/test": "1.65.2",
+    "@types/node": "26.6.11",
     "typescript": "7.0.2"
   }
 }
