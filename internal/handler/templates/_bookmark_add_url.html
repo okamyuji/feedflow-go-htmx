@@ -1,5 +1,5 @@
 {{ define "_bookmark_add_url.html" }}
-<form
+<form method="post"
   class="add-url-form"
   hx-post="{{ .AddURLPostURL }}"
   hx-target="#main-pane"

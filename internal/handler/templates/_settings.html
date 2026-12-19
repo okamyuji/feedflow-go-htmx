@@ -2,7 +2,7 @@
 <section class="settings" id="settings">
   <h2 class="settings-title">設定</h2>
   {{ if .Flash }}<p class="settings-flash" role="status">{{ .Flash }}</p>{{ end }}
-  <form
+  <form method="post"
     class="settings-form"
     hx-post="/app/settings"
     hx-target="#main-pane"

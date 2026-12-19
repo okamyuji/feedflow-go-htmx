@@ -47,7 +47,7 @@
     <li class="bookmark-empty">まだラベルはありません</li>
     {{ end }}
   </ul>
-  <form
+  <form method="post"
     class="bookmark-create"
     hx-post="/app/bookmarks"
     hx-target="#bookmark-picker-{{ .ItemID }}"
