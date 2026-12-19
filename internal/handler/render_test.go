@@ -68,4 +68,7 @@ func TestRenderPartialWritesBody(t *testing.T) {
 	if !strings.Contains(sb.String(), "feedflow") {
 		t.Fatalf("rendered body does not contain title: %q", sb.String())
 	}
+	if !strings.Contains(sb.String(), `"defaultSettleDelay":0}`) {
+		t.Fatalf("htmx-config does not disable settle delay: %q", sb.String())
+	}
 }
