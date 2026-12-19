@@ -8,7 +8,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.ico">
   <meta name="csrf-token" content="{{ .CSRFToken }}">
   <!-- htmxの履歴キャッシュを無効化しますlocalStorageへのスナップショット保存失敗(historyCacheError)を防ぎます。戻る操作はサーバーから再取得します -->
-  <!-- htmxは差し込んだフォームをsettle遅延の後に処理します。遅延中のEnterはブラウザ標準のGET送信になり、CSRFトークンがURLに載るため遅延を0にします -->
+  <!-- htmxは差し込んだフォームをsettle遅延の後に処理します。遅延中のEnterはhtmxを通らずに表示中のURLへ送られ、作成が失敗するため遅延を0にします -->
   <meta name="htmx-config" content='{"historyCacheSize":0,"allowScriptTags":false,"defaultSettleDelay":0}'>
   <link rel="stylesheet" href="/static/styles.css?v={{ staticVersion "styles.css" }}">
   <script src="/static/htmx.min.js?v={{ staticVersion "htmx.min.js" }}" defer></script>
