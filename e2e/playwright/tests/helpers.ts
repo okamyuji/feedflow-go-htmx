@@ -163,8 +163,10 @@ export async function openBookmarkView(page: Page): Promise<void> {
   if (!page.url().includes("/app")) {
     await page.goto("/app");
   }
+  // 既にブックマーク表示のときは古いフォームが見えたまま差し替わるため、印の無い新しいフォームを待ちます。
+  await page.locator(".add-url-form").evaluateAll((forms) => forms.forEach((f) => f.setAttribute("data-stale", "")));
   await page.locator(".tree-bookmark .tree-link", { hasText: "ブックマーク" }).first().click();
-  await expect(page.locator(".add-url-form")).toBeVisible();
+  await expect(page.locator(".add-url-form:not([data-stale])")).toBeVisible();
 }
 
 // expandBookmarkTree はブックマークノードの子ラベルが見える状態にします。
