@@ -1,7 +1,7 @@
 {{ define "_feed_url_form.html" }}
 {{/* 取得エラーのフィードの取得元を差し替えるフォームです。成功時は記事一覧を、失敗時はこのフォームだけを返します。
      失敗時の差し替え先はサーバがHX-Retargetで指定するため、id属性を変えないでください。 */}}
-<form
+<form method="post"
   id="feed-url-form-{{ .FeedID }}"
   class="tree-feed-url-form"
   hx-post="/app/feeds/{{ .FeedID }}/url?feed={{ .FeedID }}"

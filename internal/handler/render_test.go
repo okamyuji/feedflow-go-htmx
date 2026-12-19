@@ -1,6 +1,8 @@
 package handler
 
 import (
+	"io/fs"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -67,5 +69,33 @@ func TestRenderPartialWritesBody(t *testing.T) {
 	}
 	if !strings.Contains(sb.String(), "feedflow") {
 		t.Fatalf("rendered body does not contain title: %q", sb.String())
+	}
+	if !strings.Contains(sb.String(), `"defaultSettleDelay":0}`) {
+		t.Fatalf("htmx-config does not disable settle delay: %q", sb.String())
+	}
+}
+
+// htmxの初期化前や読み込み失敗時はブラウザ標準の送信になるため、GETでCSRFトークンや入力値がURLに載らないようにします。
+func TestTemplateFormsPostByDefault(t *testing.T) {
+	t.Parallel()
+	postMethod := regexp.MustCompile(`(?i)\smethod="post"`)
+	formTag := regexp.MustCompile(`(?i)<form\b[^>]*>`)
+	err := fs.WalkDir(templatesFS, "templates", func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		body, err := fs.ReadFile(templatesFS, path)
+		if err != nil {
+			return err
+		}
+		for _, tag := range formTag.FindAllString(string(body), -1) {
+			if !postMethod.MatchString(tag) {
+				t.Errorf("%s: form without method=\"post\": %s", path, tag)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("WalkDir returned error: %v", err)
 	}
 }
