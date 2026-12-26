@@ -101,7 +101,25 @@ terraform apply
 
 ## 6 バックアップ
 
-data ディレクトリは EBS 上の `/mnt/feedflow-data` にあります。EBS スナップショットを定期取得します。アプリは全データをメモリ常駐しつつ `os.Rename` でアトミックに JSON へ書き込むため、スナップショット時点の整合は保たれます。
+データは`/mnt/feedflow-data`にマウントしたEBSにあります。Amazon Data Lifecycle Managerが毎日午前4時台（日本時間）にこのEBSのスナップショットを取り、7日分を残します。アプリはJSONを`os.Rename`でアトミックに書き換えるため、書きかけのファイルがスナップショットに入ることはありません。
+
+設定は`deploy/terraform/backup`にあります。stateを本体と分けているので、`deploy/terraform`でapplyやdestroyを実行してもこの設定は変わりません。
+
+```bash
+cd deploy/terraform/backup
+terraform init
+terraform apply -var aws_profile=<profile>
+```
+
+stateは適用したPCの`deploy/terraform/backup/terraform.tfstate`だけにあり、Gitには入りません。別のPCで変更するときは、このファイルをコピーしてからapplyします。ファイルを失った場合は、applyの前に既存のリソースを取り込みます。
+
+```bash
+terraform import -var aws_profile=<profile> aws_iam_role.dlm feedflow-dlm
+terraform import -var aws_profile=<profile> aws_iam_role_policy_attachment.dlm feedflow-dlm/arn:aws:iam::aws:policy/service-role/AWSDataLifecycleManagerServiceRole
+terraform import -var aws_profile=<profile> aws_dlm_lifecycle_policy.data <policy-id>
+```
+
+`<policy-id>`は`aws dlm get-lifecycle-policies --region ap-northeast-1`で調べます。
 
 ## 7 取り消し
 
