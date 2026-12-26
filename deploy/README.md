@@ -73,7 +73,7 @@ terraform plan
 terraform apply
 ```
 
-apply で作成されるものは、Elastic IP 付きの EC2 と追加 EBS、Cloudflare の A レコード(プロキシ ON)、SSL モード Full(strict)、Origin CA 証明書、Zero Trust Access のアプリと所有者許可ポリシー、Cloudflare IP に限定したセキュリティグループです。アプリは SSH プロビジョナで配送し EC2 上で docker compose ビルドします。Amazon Linux 2023 の既定 buildx は古く compose build が 0.17.0 以上を要求するため、最新 buildx を起動時に手動導入します。
+apply で作成されるものは、Elastic IP 付きの EC2 と追加 EBS、Cloudflare の A レコード(プロキシ ON)、SSL モード Full(strict)、Origin CA 証明書、Zero Trust Access のアプリと所有者許可ポリシー、Cloudflare IP に限定したセキュリティグループです。アプリのイメージはローカル環境でarm64向けにビルドし、SSHプロビジョナでEC2へ送って起動します。EC2上ではビルドしません。applyを実行するPCではDockerを起動しておきます。
 
 ## 4 出力と動作確認
 
@@ -93,7 +93,7 @@ terraform output
 
 ## 5 更新の反映
 
-アプリのソースを変更したら、同じ apply を再実行します。バンドルのハッシュが変わると EC2 でイメージを再ビルドしてコンテナを再起動します。静的資産は URL にコンテンツハッシュを付けているため、ブラウザと Cloudflare エッジは確実に最新を取得します。
+アプリのソースを変更したら、同じ apply を再実行します。バンドルのハッシュが変わると、ローカル環境でイメージをビルドし直してEC2へ送り、コンテナを再起動します。静的資産は URL にコンテンツハッシュを付けているため、ブラウザと Cloudflare エッジは確実に最新を取得します。
 
 ```bash
 terraform apply
@@ -101,12 +101,31 @@ terraform apply
 
 ## 6 バックアップ
 
-data ディレクトリは EBS 上の `/mnt/feedflow-data` にあります。EBS スナップショットを定期取得します。アプリは全データをメモリ常駐しつつ `os.Rename` でアトミックに JSON へ書き込むため、スナップショット時点の整合は保たれます。
+データは`/mnt/feedflow-data`にマウントしたEBSにあります。Amazon Data Lifecycle Managerが毎日午前4時台（日本時間）にこのEBSのスナップショットを取り、7日分を残します。アプリはJSONを`os.Rename`でアトミックに書き換えるため、JSONファイル本体が書きかけの状態でスナップショットに入ることはありません。
+
+設定は`deploy/terraform/backup`にあります。stateを本体と分けているので、`deploy/terraform`でapplyやdestroyを実行してもこの設定は変わりません。
+
+```bash
+cd deploy/terraform/backup
+terraform init
+terraform apply -var aws_profile=<profile>
+```
+
+stateは適用したPCの`deploy/terraform/backup/terraform.tfstate`だけにあり、Gitには入りません。別のPCで変更するときは、このファイルをコピーしてからapplyします。ファイルを失った場合は、applyの前に既存のリソースを取り込みます。
+
+```bash
+terraform import -var aws_profile=<profile> aws_iam_role.dlm feedflow-dlm
+terraform import -var aws_profile=<profile> aws_iam_role_policy_attachment.dlm feedflow-dlm/arn:aws:iam::aws:policy/service-role/AWSDataLifecycleManagerServiceRole
+terraform import -var aws_profile=<profile> aws_dlm_lifecycle_policy.data <policy-id>
+```
+
+`<policy-id>`は`aws dlm get-lifecycle-policies --region ap-northeast-1 --profile <profile>`で調べます。
 
 ## 7 取り消し
 
 ```bash
+cd deploy/terraform
 terraform destroy
 ```
 
-AWS と Cloudflare の双方の作成物をまとめて削除します。
+`deploy/terraform`で管理するAWSとCloudflareのリソースを、データ用のEBSも含めてまとめて削除します。スナップショットの設定と取得済みのスナップショットは残ります。スナップショットの設定も不要なら、`deploy/terraform/backup`で`terraform destroy -var aws_profile=<profile>`を実行します。取得済みのスナップショットは自動では消えないので、不要になったら手で削除します。
