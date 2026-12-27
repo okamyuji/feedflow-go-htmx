@@ -29,7 +29,7 @@ AWS の単一 EC2(ARM の t4g 系)と Cloudflare を terraform でまとめて�
 
 - AWS は IAM Identity Center の SSO で認証します。長期アクセスキーは使いません。`aws sso login --profile <profile>` で都度ログインし、`aws_profile` を `secrets.auto.tfvars` に設定します
 - Cloudflare で対象ゾーン(例 okamyuji.work)を管理済みで、Zero Trust(Access)を有効化済みであること
-- terraform 1.6 以降、AWS CLI v2、ローカルに git があること
+- terraform 1.10 以降、AWS CLI v2、ローカルに git があること
 
 ## 1 Cloudflare の秘密値を用意する
 
@@ -75,7 +75,7 @@ terraform apply
 
 apply で作成されるものは、Elastic IP 付きの EC2 と追加 EBS、Cloudflare の A レコード(プロキシ ON)、SSL モード Full(strict)、Origin CA 証明書、Zero Trust Access のアプリと所有者許可ポリシー、Cloudflare IP に限定したセキュリティグループです。アプリのイメージはローカル環境でarm64向けにビルドし、SSHプロビジョナでEC2へ送って起動します。EC2上ではビルドしません。applyを実行するPCではDockerを起動しておきます。
 
-stateはS3バケット`okamyuji-terraform-state`に保存します。Terraform 1.10以上と、このバケットを読み書きできるAWSの認証情報が要ります。既定以外のプロファイルを使うときは、`terraform init`に`-backend-config=profile=<profile>`を付けます。
+stateはS3バケット`okamyuji-terraform-state`に保存します。Terraform 1.10以上と、このバケットを読み書きできるAWSの認証情報が要ります。既定以外のプロファイルを使うときは、`deploy/terraform`と`deploy/terraform/backup`のどちらでも`terraform init`に`-backend-config=profile=<profile>`を付けます。
 
 ## 4 出力と動作確認
 

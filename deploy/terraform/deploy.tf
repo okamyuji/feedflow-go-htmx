@@ -30,16 +30,23 @@ locals {
     data.cloudflare_ip_ranges.cloudflare.ipv6_cidr_blocks,
   )
   real_ip_from_block = join("\n", [for c in local.cloudflare_cidrs : "set_real_ip_from ${c};"])
+
+  nginx_conf = templatefile("${path.module}/templates/feedflow.cloudflare.conf.tftpl", {
+    hostname           = var.hostname
+    real_ip_from_block = local.real_ip_from_block
+  })
+  compose_override = file("${path.module}/templates/compose.override.yml.tftpl")
 }
 
 resource "null_resource" "deploy" {
-  # バンドル内容やインスタンスやEIPや証明書が変わると再実行します。
+  # バンドル内容やインスタンスやEIPや証明書や設定が変わると再実行します。
   triggers = {
     bundle_hash = data.archive_file.app_bundle_hash.output_sha256
     instance_id = aws_instance.feedflow.id
     eip         = aws_eip.feedflow.public_ip
     cert_id     = cloudflare_origin_ca_certificate.origin.id
     hostname    = var.hostname
+    config_hash = sha256("${local.nginx_conf}${local.compose_override}")
   }
 
   depends_on = [
@@ -72,16 +79,13 @@ resource "null_resource" "deploy" {
 
   # Cloudflare構成のnginx confをEC2上だけに生成し配置します。元リポジトリのconfは書き換えません。
   provisioner "file" {
-    content = templatefile("${path.module}/templates/feedflow.cloudflare.conf.tftpl", {
-      hostname           = var.hostname
-      real_ip_from_block = local.real_ip_from_block
-    })
+    content     = local.nginx_conf
     destination = "/home/ec2-user/feedflow.cloudflare.conf"
   }
 
   # compose上書きを配置します。
   provisioner "file" {
-    content     = file("${path.module}/templates/compose.override.yml.tftpl")
+    content     = local.compose_override
     destination = "/home/ec2-user/compose.override.yml"
   }
 
@@ -155,6 +159,9 @@ resource "null_resource" "deploy" {
       # 起動状態とnginx設定を確認します。
       "cd /home/ec2-user/feedflow && sudo docker compose -f compose.yml -f compose.override.yml ps",
       "cd /home/ec2-user/feedflow && sudo docker compose -f compose.yml -f compose.override.yml exec -T nginx nginx -t",
+
+      # confの差し替えだけではコンテナが作り直されないため、読み込み直します。
+      "cd /home/ec2-user/feedflow && sudo docker compose -f compose.yml -f compose.override.yml exec -T nginx nginx -s reload",
     ]
   }
 }
