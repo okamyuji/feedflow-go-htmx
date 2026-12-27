@@ -56,7 +56,7 @@ cp secrets.auto.tfvars.example secrets.auto.tfvars
 
 - `region` ap-northeast-1
 - `aws_profile` 空文字。SSO 運用では secrets.auto.tfvars に AWS CLI プロファイル名を書く
-- `instance_type` t4g.micro
+- `instance_type` t4g.small
 - `zone_name` okamyuji.work
 - `hostname` feedflow.okamyuji.work
 - `access_owner_email` owner@example.com。実際の許可メールアドレスは secrets.auto.tfvars で上書きする
@@ -74,6 +74,8 @@ terraform apply
 ```
 
 apply で作成されるものは、Elastic IP 付きの EC2 と追加 EBS、Cloudflare の A レコード(プロキシ ON)、SSL モード Full(strict)、Origin CA 証明書、Zero Trust Access のアプリと所有者許可ポリシー、Cloudflare IP に限定したセキュリティグループです。アプリのイメージはローカル環境でarm64向けにビルドし、SSHプロビジョナでEC2へ送って起動します。EC2上ではビルドしません。applyを実行するPCではDockerを起動しておきます。
+
+stateはS3バケット`okamyuji-terraform-state`に保存します。Terraform 1.10以上と、このバケットを読み書きできるAWSの認証情報が要ります。既定以外のプロファイルを使うときは、`terraform init`に`-backend-config=profile=<profile>`を付けます。
 
 ## 4 出力と動作確認
 
@@ -111,7 +113,7 @@ terraform init
 terraform apply -var aws_profile=<profile>
 ```
 
-stateは適用したPCの`deploy/terraform/backup/terraform.tfstate`だけにあり、Gitには入りません。別のPCで変更するときは、このファイルをコピーしてからapplyします。ファイルを失った場合は、applyの前に既存のリソースを取り込みます。
+stateを失った場合は、applyの前に既存のリソースを取り込みます。
 
 ```bash
 terraform import -var aws_profile=<profile> aws_iam_role.dlm feedflow-dlm

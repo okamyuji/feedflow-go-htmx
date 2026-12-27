@@ -2,7 +2,15 @@
 # AWSとCloudflareの両方をterraformで管理します。
 
 terraform {
-  required_version = ">= 1.6.0"
+  required_version = ">= 1.10.0"
+
+  backend "s3" {
+    bucket       = "okamyuji-terraform-state"
+    key          = "feedflow/terraform.tfstate"
+    region       = "ap-northeast-1"
+    encrypt      = true
+    use_lockfile = true
+  }
 
   required_providers {
     aws = {
