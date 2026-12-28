@@ -6,3 +6,12 @@ services:
     volumes:
       - /etc/feedflow/conf.d:/etc/nginx/conf.d:ro
       - /etc/feedflow/tls:/etc/feedflow/tls:ro
+    networks:
+      - internal
+      - playground
+
+networks:
+  # 同居するkotlin-playgroundは任意のコードを実行するため、appから分離し外部通信も禁じます。
+  playground:
+    name: playground_internal
+    internal: true

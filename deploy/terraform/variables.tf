@@ -15,7 +15,7 @@ variable "aws_profile" {
 variable "instance_type" {
   description = "EC2インスタンスタイプを指定します。ARM64のt4g系を前提とします。"
   type        = string
-  default     = "t4g.micro"
+  default     = "t4g.small"
 }
 
 variable "data_volume_size" {

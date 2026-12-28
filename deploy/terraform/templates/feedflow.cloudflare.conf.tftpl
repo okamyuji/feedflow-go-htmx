@@ -13,6 +13,11 @@ upstream feedflow_app {
 ${real_ip_from_block}
 real_ip_header CF-Connecting-IP;
 
+# 同居するplaygroundは任意のコードを実行するため、Docker内部からnginx経由でappへ届くのを防ぎます。
+# 外からの接続はreal_ipで利用者のIPに戻るため、このdenyには当たりません。
+deny 172.16.0.0/12;
+deny 192.168.0.0/16;
+
 # HTTPは443へ恒久リダイレクトします。
 server {
     listen 80;
